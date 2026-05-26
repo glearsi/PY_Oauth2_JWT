@@ -38,15 +38,20 @@ def get_secret(secret_name, default=None):
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ["SECRET_KEY"]
-#  SECRET_KEY = get_secret("django_secret_key") #DOCKER
+#SECRET_KEY = os.environ["SECRET_KEY"]
+SECRET_KEY = get_secret("django_secret_key") #DOCKER
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+#DEBUG = True
 # PARA PRODUCCION
-# DEBUG = os.environ.get("DEBUG", "False") == "True"
+DEBUG = os.environ.get("DEBUG", "False") == "True"
 
-ALLOWED_HOSTS = []
+
+ALLOWED_HOSTS =  os.environ.get("ALLOWED_HOSTS","").split(",")  
+# Limpieza rápida por seguridad (elimina espacios en blanco accidentales)
+ALLOWED_HOSTS = [host.strip() for host in ALLOWED_HOSTS if host.strip()]
+
+CSRF_TRUSTED_ORIGINS = [ 'https://192.168.0.20' ]
 
 
 # Application definition
@@ -68,7 +73,7 @@ INSTALLED_APPS = [
     'allauth', 
     'allauth.account',
     
-   
+    'db_general',
 
 ]
 
@@ -112,10 +117,12 @@ DATABASES = {
     
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "USER": "postgres",
-        "PASSWORD":os.environ.get("DB_PASSWORD"),
-        # "PASSWORD":get_secret("db_pass"),  #DOCKER
-        "NAME": "postgres",
+        "USER": os.environ.get("DB_USER"), #"postgres",
+        "PASSWORD":get_secret("db_pass"),  #DOCKER
+        "NAME": os.environ.get("DB_NAME"), #"postgres",
+        "HOST": os.environ.get("DB_IP"),
+        "PORT": os.environ.get("DB_PORT"),
+        
     },
 }
 
@@ -202,9 +209,32 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+
+STATIC_ROOT = os.path.join( BASE_DIR  , 'staticfiles' )
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+#seguridad
+
+# Evita que tu API o Admin se renderice dentro de un iframe ajeno (Evita Clickjacking)
+X_FRAME_OPTIONS = 'DENY'
+
+# Si el proxy Nginx dice que es HTTPS, Django asume que es seguro
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Configuraciones estrictas de producción para HTTPS
+SECURE_SSL_REDIRECT = True          # Redirige peticiones HTTP internas a HTTPS
+SESSION_COOKIE_SECURE = True        # Las cookies de sesión solo viajan por HTTPS
+CSRF_COOKIE_SECURE = True           # Las cookies de protección CSRF solo por HTTPS
+SECURE_HSTS_SECONDS = 31536000      # Activa HSTS en Django (1 año)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = True
+SECURE_CONTENT_TYPE_NOSNIFF = True # Evita que el navegador adivine el tipo de archivo
+
+SECURE_BROWSER_XSS_FILTER = True 
+

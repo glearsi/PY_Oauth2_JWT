@@ -15,8 +15,18 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
+from django.views.decorators.csrf import csrf_exempt
+
+from graphene_django.views import GraphQLView
+
+from  .schema import schema 
+from  .view_jwt  import ObtainJwtFromOAuthView 
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path('admin_app1/', admin.site.urls),
+    path('accounts/' , include ('allauth.urls') ),
+    path('o/' , include ('oauth2_provider.urls',namespace='oauth2_provider') ),
+    path('api/v1/auth/exchange-oauth-for-jwt/' , ObtainJwtFromOAuthView.as_view(), name='exchange_oauth_for_jwt' ),
+    path( 'graphql/' , csrf_exempt( GraphQLView.as_view( graphiql=False , schema=schema ) ) ),
 ]
